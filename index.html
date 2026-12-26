@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>모닝 주식 브리핑</title>
+  <meta name="description" content="평일 아침 미국·한국 주식 10·20일선 기술적 스크리닝 모바일 대시보드" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --sub: #f1f5f9;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --link: #2563eb;
+      --up: #ef4444;
+      --down: #3b82f6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #131c31;
+        --sub: #1b2640;
+        --border: #24324d;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-fg: #ffffff;
+        --link: #60a5fa;
+        --up: #f87171;
+        --down: #60a5fa;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 18px 16px 36px; display: flex; flex-direction: column; gap: 14px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .row-start { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .xs { font-size: 12px; }
+    .title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0 0; }
+    .badge {
+      padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border); white-space: nowrap;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .mcard {
+      text-align: left; padding: 12px 14px; border-radius: 16px; cursor: pointer;
+      background: var(--surface); border: 1.5px solid var(--border); color: var(--fg);
+      transition: border-color 0.15s;
+    }
+    .mcard.active { border-color: var(--primary); }
+    .mcard-val { font-size: 16px; font-weight: 800; margin-top: 3px; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .chips { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 2px; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .card {
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 18px;
+      padding: 15px; display: flex; flex-direction: column; gap: 11px; transition: border-color 0.15s;
+    }
+    .card.open { border-color: var(--primary); }
+    .card-top { cursor: pointer; }
+    .name { font-size: 15px; font-weight: 700; }
+    .tag {
+      font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
+      background: var(--sub); color: var(--muted);
+    }
+    .price { font-size: 19px; font-weight: 800; }
+    .divider { border-top: 1px solid var(--border); padding-top: 10px; }
+    a.link { color: var(--link); text-decoration: none; font-weight: 600; font-size: 12px; }
+    a.link:hover { text-decoration: underline; }
+    .links { display: flex; gap: 10px; flex-shrink: 0; }
+    .chart-box { background: var(--sub); border-radius: 12px; padding: 10px; }
+    .ma-box { background: var(--sub); border-radius: 12px; padding: 8px 6px; text-align: center; }
+    .ma-val { font-weight: 700; margin-top: 2px; }
+    .legend { display: flex; gap: 10px; align-items: center; }
+    .dot { display: inline-block; width: 10px; height: 2.5px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+    .empty {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 32px 16px; text-align: center;
+    }
+    .footer { text-align: center; font-size: 12px; color: var(--muted); padding-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="row-start">
+      <div>
+        <div id="date-label" class="xs muted mono"></div>
+        <h1 id="headline" class="title"></h1>
+      </div>
+      <span id="signal-pill" class="badge"></span>
+    </header>
+
+    <div id="market-cards" class="grid2"></div>
+    <div id="filter-bar" class="chips"></div>
+    <main id="cards" style="display:flex;flex-direction:column;gap:12px;"></main>
+
+    <footer class="footer">
+      카드를 탭하면 25거래일 일봉 캔들차트와 10·20·60일 이평선이 펼쳐집니다.
+    </footer>
+  </div>
+
+  <script>
+    const PAYLOAD = {"date_label":"2026.12.26 (토) 13:06 브리핑","stats":{"us":{"analyzed":148,"total":150},"kr":{"analyzed":150,"total":150}},"items":[{"signal":"상승 추세 중 10일선 터치","ticker":"010130.KS","name":"고려아연","is_kr":true,"date":"2026-12-24","close":981000.0,"chg_pct":-8.32,"dist_ma10_pct":-0.25,"vol_ratio":1.34,"links":{"naver":"https://finance.naver.com/item/fchart.naver?code=010130","tradingview":"https://www.tradingview.com/chart/?symbol=KRX:010130"},"bars":[["2026-11-20",766000.0,775000.0,731000.0,745000.0,855858.89,871739.87,1034140.06],["2026-11-23",721000.0,739000.0,712000.0,727000.0,835632.51,866099.07,1022619.31],["2026-11-24",730000.0,764000.0,730000.0,755000.0,815025.76,861311.65,1012476.26],["2026-11-25",738000.0,773000.0,735000.0,767000.0,800389.57,855384.96,1002533.21],["2026-11-26",768000.0,785000.0,758000.0,766000.0,787342.94,850054.29,992523.81],["2026-11-27",766000.0,819000.0,766000.0,811000.0,782374.23,847073.0,984887.71],["2026-11-30",814000.0,839000.0,814000.0,830000.0,780200.0,845041.71,977998.96],["2026-12-01",821000.0,846000.0,821000.0,828000.0,782000.0,843258.28,971656.63],["2026-12-02",830000.0,850000.0,813000.0,824000.0,784500.0,840181.59,965115.12],["2026-12-03",824000.0,876000.0,824000.0,870000.0,792300.0,834534.97,959373.4],["2026-12-04",879000.0,938000.0,865000.0,895000.0,807300.0,831579.44,954015.22],["2026-12-07",906000.0,1029000.0,906000.0,1004000.0,835000.0,835316.25,950655.92],["2026-12-08",1004000.0,1021000.0,963000.0,1012000.0,860700.0,837862.88,947198.05],["2026-12-09",989000.0,1003000.0,966000.0,992000.0,883200.0,841794.78,943456.53],["2026-12-10",1005000.0,1030000.0,985000.0,994000.0,906000.0,846671.47,940493.75],["2026-12-11",970000.0,994000.0,960000.0,960000.0,920900.0,851637.12,937229.34],["2026-12-14",976000.0,990000.0,957000.0,967000.0,934600.0,857400.0,934495.7],["2026-12-15",974000.0,988000.0,944000.0,984000.0,950200.0,866100.0,932111.65],["2026-12-16",984000.0,984000.0,949000.0,966000.0,964400.0,874450.0,929609.81],["2026-12-17",969000.0,978000.0,948000.0,974000.0,974800.0,883550.0,927224.74],["2026-12-18",991000.0,1019000.0,971000.0,977000.0,983000.0,895150.0,924906.23],["2026-12-21",997000.0,1001000.0,965000.0,976000.0,980200.0,907600.0,922786.4],["2026-12-22",977000.0,1003000.0,963000.0,980000.0,977000.0,918850.0,920633.84],["2026-12-23",1078000.0,1093000.0,1023000.0,1070000.0,984800.0,934000.0,920213.19],["2026-12-24",1002000.0,1015000.0,981000.0,981000.0,983500.0,944750.0,918938.65]]},{"signal":"상승 추세 중 10일선 터치","ticker":"018260.KS","name":"삼성에스디에스","is_kr":true,"date":"2026-12-24","close":306000.0,"chg_pct":5.52,"dist_ma10_pct":6.66,"vol_ratio":1.17,"links":{"naver":"https://finance.naver.com/item/fchart.naver?code=018260","tradingview":"https://www.tradingview.com/chart/?symbol=KRX:018260"},"bars":[["2026-11-20",205000.0,216500.0,204000.0,209500.0,225450.0,217600.0,218461.67],["2026-11-23",201500.0,203500.0,172500.0,177200.0,221520.0,215810.0,217631.67],["2026-11-24",182500.0,190300.0,182500.0,184200.0,216690.0,214270.0,216901.67],["2026-11-25",178400.0,194000.0,178400.0,192500.0,212890.0,212770.0,216210.0],["2026-11-26",194500.0,205500.0,191600.0,193100.0,209150.0,212100.0,215378.33],["2026-11-27",193200.0,203750.0,191300.0,201500.0,205850.0,212025.0,214736.67],["2026-11-30",201500.0,207500.0,199800.0,207000.0,203650.0,211950.0,214103.33],["2026-12-01",209000.0,217500.0,207000.0,214500.0,202500.0,212600.0,213795.0],["2026-12-02",214500.0,218500.0,212000.0,216000.0,201000.0,213175.0,213628.33],["2026-12-03",215000.0,233500.0,215000.0,232500.0,202800.0,214550.0,213536.67],["2026-12-04",249500.0,267500.0,235000.0,238000.0,205650.0,215550.0,213461.67],["2026-12-07",248000.0,277000.0,246000.0,262000.0,214130.0,217825.0,213995.0],["2026-12-08",247500.0,280000.0,243000.0,275500.0,223260.0,219975.0,214845.0],["2026-12-09",283000.0,284500.0,273000.0,278000.0,231810.0,222350.0,215695.0],["2026-12-10",276500.0,299000.0,276500.0,294000.0,241900.0,225525.0,216886.67],["2026-12-11",276000.0,288500.0,271000.0,277000.0,249450.0,227650.0,217861.67],["2026-12-14",276000.0,286000.0,270500.0,278000.0,256550.0,230100.0,218820.0],["2026-12-15",286500.0,291000.0,277500.0,286500.0,263750.0,233125.0,219970.0],["2026-12-16",281000.0,281000.0,267000.0,272500.0,269400.0,235200.0,220911.67],["2026-12-17",270000.0,295000.0,264000.0,291500.0,275300.0,239050.0,222111.67],["2026-12-18",287000.0,290000.0,277500.0,284500.0,279950.0,242800.0,223111.67],["2026-12-21",291000.0,313500.0,283500.0,290000.0,282750.0,248440.0,224178.33],["2026-12-22",284500.0,299500.0,275500.0,293000.0,284500.0,253880.0,225386.67],["2026-12-23",288500.0,295500.0,285500.0,290000.0,285700.0,258755.0,226570.0],["2026-12-24",287500.0,306500.0,283500.0,306000.0,286900.0,264400.0,228061.67]]},{"signal":"상승 추세 중 10일선 터치","ticker":"064400.KS","name":"LG씨엔에스","is_kr":true,"date":"2026-12-24","close":104800.0,"chg_pct":7.05,"dist_ma10_pct":8.58,"vol_ratio":1.15,"links":{"naver":"https://finance.naver.com/item/fchart.naver?code=064400","tradingview":"https://www.tradingview.com/chart/?symbol=KRX:064400"},"bars":[["2026-11-20",71900.0,73800.0,71600.0,71800.0,76830.0,75870.0,72636.67],["2026-11-23",69800.0,70400.0,60500.0,61800.0,75280.0,75285.0,72450.0],["2026-11-24",63800.0,68200.0,63800.0,65900.0,73860.0,74825.0,72313.33],["2026-11-25",63900.0,67100.0,63200.0,66900.0,72630.0,74220.0,72188.33],["2026-11-26",66900.0,68900.0,65700.0,66000.0,71690.0,73660.0,72025.0],["2026-11-27",66000.0,72100.0,66000.0,72000.0,71040.0,73650.0,71938.33],["2026-11-30",72600.0,74700.0,71600.0,74700.0,70810.0,73485.0,71920.0],["2026-12-01",74800.0,76700.0,74400.0,76100.0,70700.0,73585.0,71946.67],["2026-12-02",76500.0,76600.0,74300.0,75300.0,70550.0,73685.0,71993.33],["2026-12-03",75600.0,91000.0,75000.0,90800.0,72130.0,74595.0,72271.67],["2026-12-04",95500.0,98700.0,83100.0,85000.0,73450.0,75140.0,72416.67],["2026-12-07",88000.0,92500.0,84100.0,86000.0,75870.0,75575.0,72626.67],["2026-12-08",82400.0,90400.0,80300.0,89900.0,78270.0,76065.0,72923.33],["2026-12-09",89900.0,93400.0,87500.0,92100.0,80790.0,76710.0,73253.33],["2026-12-10",92100.0,95600.0,91400.0,95400.0,83730.0,77710.0,73645.0],["2026-12-11",90200.0,93700.0,88600.0,91100.0,85640.0,78340.0,73985.0],["2026-12-14",91200.0,93000.0,89300.0,92600.0,87430.0,79120.0,74345.0],["2026-12-15",93700.0,95300.0,91000.0,93900.0,89210.0,79955.0,74748.33],["2026-12-16",92300.0,93500.0,89100.0,92300.0,90910.0,80730.0,75135.0],["2026-12-17",92300.0,99000.0,91500.0,98500.0,91680.0,81905.0,75600.0],["2026-12-18",96800.0,100800.0,95200.0,97200.0,92900.0,83175.0,76061.67],["2026-12-21",99400.0,103000.0,96200.0,98500.0,94150.0,85010.0,76510.0],["2026-12-22",97300.0,99800.0,95100.0,98400.0,95000.0,86635.0,76993.33],["2026-12-23",97200.0,98600.0,96700.0,97900.0,95580.0,88185.0,77455.0],["2026-12-24",96300.0,105700.0,96100.0,104800.0,96520.0,90125.0,78046.67]]}]};
+    let marketFilter = "all";
+    let signalFilter = "all";
+    let openKey = PAYLOAD.items.length > 0 ? (PAYLOAD.items[0].ticker + "|" + PAYLOAD.items[0].signal) : "";
+
+    function fmtPrice(v, isKr) {
+      if (v == null) return "-";
+      return isKr ? Math.round(v).toLocaleString("ko-KR") + "원" : "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtNum(v, isKr) {
+      if (v == null) return "-";
+      return isKr ? Math.round(v).toLocaleString("ko-KR") : Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtPct(p) {
+      const n = Number(p || 0);
+      return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
+    }
+
+    function buildSparklineSVG(allBars, w = 112, h = 40) {
+      const bars = (allBars || []).slice(-20);
+      if (bars.length < 2) return "";
+      const closes = bars.map(b => b[4]);
+      const ma10s = bars.map(b => b[5] != null ? b[5] : b[4]);
+      const all = closes.concat(ma10s);
+      const min = Math.min(...all), max = Math.max(...all), rng = max - min || 1;
+      const x = (i) => 2 + (i / (bars.length - 1)) * (w - 4);
+      const y = (v) => 3 + ((max - v) / rng) * (h - 6);
+      const ptsC = closes.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+      const ptsM = ma10s.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+      const col = closes[closes.length - 1] >= closes[0] ? "#ef4444" : "#3b82f6";
+      return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="flex-shrink:0">
+        <polyline fill="none" stroke="#f59e0b" stroke-width="1.3" stroke-dasharray="2.5,2" points="${ptsM}" />
+        <polyline fill="none" stroke="${col}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" points="${ptsC}" />
+        <circle cx="${x(bars.length - 1).toFixed(1)}" cy="${y(closes[closes.length - 1]).toFixed(1)}" r="2.7" fill="${col}" />
+      </svg>`;
+    }
+
+    function buildCandleSVG(allBars, w = 340, h = 165) {
+      const bars = (allBars || []).slice(-25);
+      if (bars.length < 2) return "";
+      let min = Infinity, max = -Infinity;
+      for (const b of bars) {
+        min = Math.min(min, b[3], b[5] ?? b[3], b[6] ?? b[3], b[7] ?? b[3]);
+        max = Math.max(max, b[2], b[5] ?? b[2], b[6] ?? b[2], b[7] ?? b[2]);
+      }
+      const rng = max - min || 1;
+      min -= rng * 0.06; max += rng * 0.06;
+      const padL = 4, padR = 4, padT = 8, padB = 20;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const step = pw / bars.length;
+      const cw = Math.max(3.5, Math.min(8.5, step * 0.62));
+      const x = (i) => padL + (i + 0.5) * step;
+      const y = (v) => padT + ((max - v) / (max - min)) * ph;
+
+      let svg = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">`;
+      for (let g = 0; g <= 3; g++) {
+        const gy = padT + (g / 3) * ph;
+        svg += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${w - padR}" y2="${gy.toFixed(1)}" stroke="currentColor" stroke-opacity="0.12" stroke-width="1" />`;
+      }
+      bars.forEach((b, i) => {
+        const cx = x(i);
+        const col = b[4] >= b[1] ? "#ef4444" : "#3b82f6";
+        const yH = y(b[2]), yL = y(b[3]), yO = y(b[1]), yC = y(b[4]);
+        const top = Math.min(yO, yC), bh = Math.max(1.5, Math.abs(yC - yO));
+        svg += `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.2" />`;
+        svg += `<rect x="${(cx - cw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${cw.toFixed(1)}" height="${bh.toFixed(1)}" rx="1" fill="${col}" />`;
+      });
+      for (const [idx, col, sw] of [[7, "#a855f7", 1.3], [6, "#10b981", 1.6], [5, "#f59e0b", 1.9]]) {
+        const pts = bars.map((b, i) => b[idx] != null ? `${x(i).toFixed(1)},${y(b[idx]).toFixed(1)}` : null).filter(Boolean).join(" ");
+        if (pts) svg += `<polyline fill="none" stroke="${col}" stroke-width="${sw}" points="${pts}" />`;
+      }
+      const last = bars[bars.length - 1];
+      if (last[5] != null) {
+        svg += `<circle cx="${x(bars.length - 1).toFixed(1)}" cy="${y(last[5]).toFixed(1)}" r="4" fill="none" stroke="#f59e0b" stroke-width="1.8" />`;
+      }
+      [0, Math.floor(bars.length / 2), bars.length - 1].forEach((idx) => {
+        const lx = Math.min(w - 22, Math.max(22, x(idx)));
+        svg += `<text x="${lx.toFixed(1)}" y="${h - 4}" text-anchor="middle" fill="currentColor" fill-opacity="0.55" font-size="11" font-family="ui-monospace, monospace">${bars[idx][0].slice(5)}</text>`;
+      });
+      return svg + `</svg>`;
+    }
+
+    function render() {
+      const items = PAYLOAD.items || [];
+      const usItems = items.filter(i => !i.is_kr);
+      const krItems = items.filter(i => i.is_kr);
+      const usStat = (PAYLOAD.stats && PAYLOAD.stats.us) || { analyzed: 0 };
+      const krStat = (PAYLOAD.stats && PAYLOAD.stats.kr) || { analyzed: 0 };
+
+      document.getElementById("date-label").textContent = PAYLOAD.date_label;
+      document.getElementById("headline").textContent = items.length > 0 ? `오늘 포착된 종목 ${items.length}건` : "오늘 조건 충족 종목 없음";
+      const gcCount = items.filter(i => i.signal.includes("골든크로스")).length;
+      const touchCount = items.filter(i => i.signal.includes("터치")).length;
+      document.getElementById("signal-pill").textContent =
+        gcCount > 0 && touchCount > 0 ? `GC ${gcCount} · 터치 ${touchCount}`
+        : gcCount > 0 ? "골든크로스" : touchCount > 0 ? "정배열 터치" : "스캔 완료";
+
+      const mBtn = (id, title, analyzed, count) => `
+        <button class="mcard ${marketFilter === id ? 'active' : ''}" onclick="marketFilter=(marketFilter==='${id}'?'all':'${id}');render();">
+          <div class="xs muted">${title} (${analyzed}종목)</div>
+          <div class="mcard-val mono ${count > 0 ? 'up' : 'muted'}">${count > 0 ? count + '건 포착' : '0건'}</div>
+        </button>`;
+      document.getElementById("market-cards").innerHTML = mBtn("us", "미국 주식", usStat.analyzed, usItems.length) + mBtn("kr", "한국 주식", krStat.analyzed, krItems.length);
+
+      const chips = [
+        { id: "all", label: `전체 ${items.length}` },
+        { id: "gc", label: `골든크로스 ${gcCount}` },
+        { id: "touch", label: `10일선 터치 ${touchCount}` },
+      ];
+      document.getElementById("filter-bar").innerHTML = chips.map(c =>
+        `<button class="chip ${signalFilter === c.id ? 'active' : ''}" onclick="signalFilter='${c.id}';render();">${c.label}</button>`
+      ).join("");
+
+      const filtered = items.filter(it => {
+        if (marketFilter === "us" && it.is_kr) return false;
+        if (marketFilter === "kr" && !it.is_kr) return false;
+        if (signalFilter === "gc" && !it.signal.includes("골든크로스")) return false;
+        if (signalFilter === "touch" && !it.signal.includes("터치")) return false;
+        return true;
+      });
+
+      const cardsEl = document.getElementById("cards");
+      if (!filtered.length) {
+        cardsEl.innerHTML = `<div class="empty"><div style="font-weight:700">조건을 충족한 종목이 없습니다</div><div class="xs muted" style="margin-top:4px">필터를 해제하거나 다음 거래일 브리핑을 확인해 주세요.</div></div>`;
+        return;
+      }
+
+      cardsEl.innerHTML = filtered.map(it => {
+        const key = it.ticker + "|" + it.signal;
+        const isOpen = openKey === key;
+        const chgCls = it.chg_pct >= 0 ? "up" : "down";
+        const code = it.is_kr ? it.ticker.split(".")[0] : it.ticker;
+        const lastBar = it.bars && it.bars.length ? it.bars[it.bars.length - 1] : [];
+        const linksHtml = it.is_kr
+          ? `<a class="link" href="${it.links.naver}" target="_blank" rel="noopener noreferrer">네이버 ↗</a>
+             <a class="link" href="${it.links.tradingview}" target="_blank" rel="noopener noreferrer">TV ↗</a>`
+          : `<a class="link" href="${it.links.tradingview}" target="_blank" rel="noopener noreferrer">TV ↗</a>
+             <a class="link" href="${it.links.yahoo}" target="_blank" rel="noopener noreferrer">Yahoo ↗</a>`;
+
+        return `
+          <article class="card ${isOpen ? 'open' : ''}">
+            <div class="row-start card-top" onclick="openKey=(openKey==='${key}'?'':'${key}');render();">
+              <div style="min-width:0">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
+                  <span class="name">${it.name}</span>
+                  <span class="xs muted mono">${code}</span>
+                  <span class="tag">${it.signal.includes('골든크로스') ? '골든크로스' : '10일선 터치'}</span>
+                </div>
+                <div style="display:flex;align-items:baseline;gap:6px;margin-top:4px" class="mono">
+                  <span class="price">${fmtPrice(it.close, it.is_kr)}</span>
+                  <span class="xs ${chgCls}" style="font-weight:700">${fmtPct(it.chg_pct)}</span>
+                </div>
+              </div>
+              ${buildSparklineSVG(it.bars)}
+            </div>
+
+            <div class="row divider xs">
+              <div class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                10일선 <strong class="mono" style="color:var(--fg)">${fmtPct(it.dist_ma10_pct)}</strong>
+                · 거래량 <strong class="mono" style="color:var(--fg)">${Number(it.vol_ratio).toFixed(2)}x</strong>
+                · <span class="mono">${it.date.slice(5)}</span>
+              </div>
+              <div class="links">${linksHtml}</div>
+            </div>
+
+            ${isOpen ? `
+              <div class="divider" style="display:flex;flex-direction:column;gap:10px">
+                <div class="row xs muted">
+                  <span>일봉 캔들 · 최근 25거래일</span>
+                  <div class="legend">
+                    <span><span class="dot" style="background:#f59e0b"></span>10일</span>
+                    <span><span class="dot" style="background:#10b981"></span>20일</span>
+                    <span><span class="dot" style="background:#a855f7"></span>60일</span>
+                  </div>
+                </div>
+                <div class="chart-box">${buildCandleSVG(it.bars)}</div>
+                <div class="grid3 xs mono">
+                  <div class="ma-box"><div class="muted">10일선</div><div class="ma-val">${fmtNum(lastBar[5], it.is_kr)}</div></div>
+                  <div class="ma-box"><div class="muted">20일선</div><div class="ma-val">${fmtNum(lastBar[6], it.is_kr)}</div></div>
+                  <div class="ma-box"><div class="muted">60일선</div><div class="ma-val">${fmtNum(lastBar[7], it.is_kr)}</div></div>
+                </div>
+              </div>
+            ` : ''}
+          </article>`;
+      }).join("");
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    render();
+  </script>
+</body>
+</html>
